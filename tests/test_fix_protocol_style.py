@@ -44,6 +44,35 @@ Use 10 µL enzyme, then wait 1 hour.
 
         self.assertEqual(fix_readme_style(original), expected)
 
+    def test_fixer_normalizes_length_spacing_without_changing_unit_identity(self) -> None:
+        cases = [
+            ("100nm", "100 nm"),
+            ("5mm", "5 mm"),
+            ("2m", "2 m"),
+            ("0.22µm", "0.22 µm"),
+            ("0.22μm", "0.22 µm"),
+            ("5  mm", "5 mm"),
+        ]
+
+        for original, expected in cases:
+            with self.subTest(original=original):
+                self.assertEqual(fix_readme_style(original), expected)
+                self.assertEqual(fix_readme_style(expected), expected)
+
+    def test_fixer_preserves_formatted_length_and_concentration_units(self) -> None:
+        readme = """Use 2 m tubing and 1 M reagent.
+Use 5 mm tubing and 1 mM reagent.
+Measure at 260 nm with 100 nM primer.
+Use a 0.22 µm filter and 10 µM primer.
+"""
+
+        self.assertEqual(fix_readme_style(readme), readme)
+
+    def test_fixer_does_not_match_length_unit_prefixes_or_cross_line_breaks(self) -> None:
+        readme = "Use 100nmol, 5mmol, and 3mRNA. Keep sample100nm unchanged.\n1\nm\n"
+
+        self.assertEqual(fix_readme_style(readme), readme)
+
     def test_fixer_does_not_rewrite_uppercase_biology_and_figure_labels(self) -> None:
         readme = """# Notes
 
