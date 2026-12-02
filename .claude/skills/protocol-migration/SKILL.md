@@ -75,7 +75,8 @@ You may normalize formatting only when the meaning is unchanged and unambiguous:
 - Interpret units using the surrounding procedure, table headings, and the original PDF. Correct a source unit-notation or capitalisation typo only when the context clearly establishes the intended quantity, such as concentration, wavelength, or pore size. Typical numerical values alone are insufficient evidence.
 - Normalise ASCII `u` and Greek `μ` to the micro sign `µ` where appropriate. Choose `µm` for length or `µM` for concentration according to the established context; preserve correctly used units such as `nm`/`nM` and `mm`/`mM`.
 - For example, `Final primer concentration: 10 um` may become `Final primer concentration: 10 µM`, `0.22 um pore-size filter` becomes `0.22 µm pore-size filter`, and `Measure absorbance at 260 nm` stays unchanged. Keep numerical values unchanged; do not convert scales or invent missing quantities.
-- Record corrections that change the interpretation of a source unit in `# Migration notes`, including the source location, original notation, corrected notation, and contextual reason.
+- Record corrections that change the interpretation of a source unit in `# Migration notes`, including the source location, original and corrected unit symbols, and contextual reason.
+- In correction notes, quote unit symbols without numerical values; refer to the source location instead of reproducing malformed number-unit tokens. For example: Source unit `nm` → `nM`; concentration table, row 3; column specifies final concentration.
 - If the intended quantity remains uncertain, preserve the original notation, add `CHECK:` beside it, and list the possible interpretations in `# Migration notes`. For example, `Use 10 um` without further context needs confirmation.
 
 ## Disallowed changes
@@ -95,7 +96,8 @@ You may normalize formatting only when the meaning is unchanged and unambiguous:
 
 ## Output requirements
 - Only edit `README.md`.
-- Use the template headings exactly.
+- Preserve the required structural headings and their Markdown levels: `# About`, `## Contents`, and a top-level `# Materials` heading, optionally numbered.
+- Replace placeholder step and sub-step names with descriptive names from the source. Adjust the number of step sections to match the actual protocol while preserving source content and order, and update `Contents` links to match.
 - Keep all source content.
 - Keep the Ule Lab Protocol Template attribution badge at the top of the file, but do not add or preserve a template release-version badge.
 - Remove the template instruction note and the "Template repository: Click `Use this template`..." note.
