@@ -15,7 +15,9 @@ STATUS_LEGEND_RE = re.compile(
     re.MULTILINE,
 )
 PLACEHOLDER_STEP_HEADING_RE = re.compile(
-    r"^#{1,6}\s+\d+(?:\.\d+)*(?:\.)?\s+(?:Step|Sub-step)\b.*$",
+    r"^#{1,6}[ \t]+\d+(?:\.\d+)*\.?[ \t]+"
+    r"(?:Step|Sub-step)(?:[ \t]+(?:of[ \t]+Step[ \t]+)?\d+(?:\.\d+)*)?"
+    r"(?:[ \t]+TODO\b[^\r\n]*)?(?:[ \t]+#+)?[ \t]*$",
     re.MULTILINE,
 )
 PLACEHOLDER_CONTENTS_RE = re.compile(
