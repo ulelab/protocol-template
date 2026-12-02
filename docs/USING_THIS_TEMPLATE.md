@@ -55,14 +55,18 @@ The structure of the template is:
 ```md
 .
 ├── .agents
-│   └── skills/protocol-migration/ # Codex migration skill
+│   └── skills/
+│       ├── protocol-migration/ # Codex migration skill
+│       └── protocol-review/    # Codex review skill
 ├── .claude
-│   └── skills/protocol-migration/ # Claude Code migration skill
+│   └── skills/
+│       ├── protocol-migration/ # Claude Code migration skill
+│       └── protocol-review/    # Claude Code review skill
 ├── .github
 │   ├── workflows/              # Automation for validations and PDF generation
-│   └── copilot-instructions.md # AI-assisted migration instructions
+│   └── copilot-instructions.md # Shared AI rules and skill routing
 ├── docs
-│   ├── PROMPT.md               # AI migration prompt
+│   ├── PROMPT.md               # Standalone migration prompt
 │   ├── USING_THIS_TEMPLATE.md  # Usage guide for this protocol template
 │   └── template-metadata.yml   # Template metadata
 ├── legacy
@@ -137,7 +141,7 @@ This route can save time. It helps keep the template structure consistent, norma
 6. Clone the repo locally, and switch to `import-protocol` branch. If you already have a local clone, run `git pull` to get the latest changes locally.
 > **Note**: Alternatively, you can complete steps 6-16 in GitHub Codespaces. On GitHub.com select the branch you want to work on, click **Code**, go to **Codespaces** tab and click **Create codespace on import-protocol**. This will open VS Code in a new browser tab, with all files loaded automatically. Note that this uses GitHub-hosted compute, and free usage is limited.
 7. Open the repo folder in a code editor and use GitHub Copilot or another AI coding assistant. We recommend [VS Code](https://code.visualstudio.com/).
-8. Use the `protocol-migration` skill (or if you prefer, paste the prompt in `docs/PROMPT.md`) to ask GitHub Copilot or another AI coding assistant to rewrite `README.md`. The model will also follow the repository instructions in [`../.github/copilot-instructions.md`](../.github/copilot-instructions.md). This will edit the `README.md` file in-place, using `legacy/source.md` as the primary source, `legacy/source.txt` as a fallback when needed, extracted images in `legacy/images/` as protocol content to review, and the legacy PDF as the final tie-breaker for tables, figures, and unclear layout-dependent content.
+8. Use the `protocol-migration` skill (or paste the full standalone prompt in `docs/PROMPT.md` if you prefer or your assistant does not support skills) to ask GitHub Copilot or another AI coding assistant to rewrite `README.md`. Shared repository rules and skill routing are in [`../.github/copilot-instructions.md`](../.github/copilot-instructions.md); the detailed migration workflow is in the skill and standalone prompt. This will edit the `README.md` file in-place, using `legacy/source.md` as the primary source, `legacy/source.txt` as a fallback when needed, extracted images in `legacy/images/` as protocol content to review, and the legacy PDF as the final tie-breaker for tables, figures, and unclear layout-dependent content.
 > **Note**: Use the best model you have access to. We tested capability with the Copilot Free Usage plan, and it works reasonably well, but advanced models will likely work even better, especially with more difficult documents.
 
 > **Note**: The initial migration request asks the model to perform the mandatory image/table pass and convert legible image-based tables to Markdown during the first draft. If some images are left unconverted, resolve them manually or ask the AI coding assistant to attempt the conversion.
@@ -156,6 +160,8 @@ This route can save time. It helps keep the template structure consistent, norma
 14. Check that no `TODO` text remains.
 15. Follow the guidelines in [3. General guidelines for the protocol file (`README.md`)](#3-general-guidelines-for-the-protocol-file-readmemd)
 > **Note**: Steps 10-15 can be either performed manually or by further prompting the AI coding assistant in your code editor or VS Code.
+
+> **Optional AI review:** Use the `protocol-review` skill for an additional review after migration or later edits. It compares the existing `README.md` directly against the original PDF, uses extracted Markdown and TXT only as optional navigation aids, and reports findings without editing files. It reports which PDF pages were inspected and clearly labels partial reviews when the PDF cannot be inspected. Invoke `$protocol-review` in Codex, `/protocol-review` in Claude Code, or ask Copilot to use the skill.
 
 16. Commit your changes, then push.
 > **Important**: Before making any further local changes after pushing, run `git pull`. GitHub Actions will have added a new commit on your branch with a PDF version of `README.md`.
@@ -456,7 +462,7 @@ Before merging template changes:
 1. For Markdown-only documentation changes, at least inspect the rendered Markdown or diff carefully.
 2. For PDF rendering changes, generate or inspect the PDF produced by the `README-to-pdf` workflow.
 3. For workflow changes, check triggers, permissions, branch behavior, generated commits, and whether users need to run `git pull` afterwards.
-4. For migration behavior changes, keep `docs/PROMPT.md`, `.github/copilot-instructions.md`, `.agents/skills/protocol-migration/SKILL.md`, and `.claude/skills/protocol-migration/SKILL.md` consistent.
+4. For migration behavior changes, keep `docs/PROMPT.md`, `.agents/skills/protocol-migration/SKILL.md`, and `.claude/skills/protocol-migration/SKILL.md` consistent. For review behavior changes, keep `.agents/skills/protocol-review/SKILL.md` and `.claude/skills/protocol-review/SKILL.md` consistent. Keep `.github/copilot-instructions.md` focused on shared rules and correct skill paths.
 5. For validator or fixer changes, add or update exact regression tests for the intended behavior and important false positives.
 6. Update this guide if applicable.
 

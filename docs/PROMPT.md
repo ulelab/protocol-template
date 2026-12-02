@@ -2,8 +2,7 @@ Convert `legacy/source.md` into `README.md`.
 
 Use the existing `README.md` as the target template and structure.
 
-Also read and follow `.github/copilot-instructions.md`.
-Apply those instructions even if you are not GitHub Copilot.
+This standalone prompt contains the full migration workflow for assistants without skill support. If `.github/copilot-instructions.md` is available, also follow its shared repository rules.
 
 ## Primary rule
 Do not change protocol meaning.
