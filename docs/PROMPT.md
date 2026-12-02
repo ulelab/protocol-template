@@ -23,7 +23,7 @@ When converting legacy protocol content into the repository template:
 - Do not invent missing values or steps.
 - Do not delete any content from the source.
 - Do not silently summarize, compress, or merge steps.
-- Keep exact reagent names, quantities, temperatures, timings, and conditions unless only formatting is being normalized.
+- Keep exact reagent names, quantities, temperatures, timings, and conditions unless only formatting is being normalized. Unit-notation typos may be corrected only under the contextual unit rules below.
 - Preserve exact reagent and equipment names unless only formatting is changing.
 - Preserve the step order from the source unless the source clearly indicates otherwise.
 - Do not delete repeated warnings or notes.
@@ -66,6 +66,14 @@ You may normalize formatting only when the meaning is unchanged and unambiguous:
 - Normalize headings, bullets, Markdown tables, and `Contents` links to match the repository template.
 - Convert image-based tables to Markdown tables when legible and unambiguous; otherwise retain the image with `CHECK:`.
 - Remove empty columns from tables.
+
+### Unit notation and uncertainty
+
+- Interpret units using the surrounding procedure, table headings, and the original PDF. Correct a source unit-notation or capitalisation typo only when the context clearly establishes the intended quantity, such as concentration, wavelength, or pore size. Typical numerical values alone are insufficient evidence.
+- Normalise ASCII `u` and Greek `μ` to the micro sign `µ` where appropriate. Choose `µm` for length or `µM` for concentration according to the established context; preserve correctly used units such as `nm`/`nM` and `mm`/`mM`.
+- For example, `Final primer concentration: 10 um` may become `Final primer concentration: 10 µM`, `0.22 um pore-size filter` becomes `0.22 µm pore-size filter`, and `Measure absorbance at 260 nm` stays unchanged. Keep numerical values unchanged; do not convert scales or invent missing quantities.
+- Record corrections that change the interpretation of a source unit in `# Migration notes`, including the source location, original notation, corrected notation, and contextual reason.
+- If the intended quantity remains uncertain, preserve the original notation, add `CHECK:` beside it, and list the possible interpretations in `# Migration notes`. For example, `Use 10 um` without further context needs confirmation.
 
 ## Disallowed changes
 - do not infer omitted concentrations, times, temperatures, or volumes
