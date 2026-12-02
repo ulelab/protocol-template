@@ -57,11 +57,13 @@ The structure of the template is:
 ├── .agents
 │   └── skills/
 │       ├── protocol-migration/ # Codex migration skill
-│       └── protocol-review/    # Codex review skill
+│       ├── protocol-review/    # Codex review skill
+│       └── protocol-compare/   # Codex literature comparison skill
 ├── .claude
 │   └── skills/
 │       ├── protocol-migration/ # Claude Code migration skill
-│       └── protocol-review/    # Claude Code review skill
+│       ├── protocol-review/    # Claude Code review skill
+│       └── protocol-compare/   # Claude Code literature comparison skill
 ├── .github
 │   ├── workflows/              # Automation for validations and PDF generation
 │   └── copilot-instructions.md # Shared AI rules and skill routing
@@ -284,6 +286,8 @@ The `fix-protocol-style` workflow applies deterministic formatting fixes, then o
 
 If you want to adapt or improve an existing protocol on GitHub:
 
+> **Optional literature comparison:** Use the `protocol-compare` skill to flag potential mistakes or suboptimal conditions and suggest ideas by comparing your protocol with published methods papers and protocols.io entries. Give the focus and relevant constraints. Invoke `$protocol-compare` in Codex, `/protocol-compare` in Claude Code, or ask Copilot to use the skill. It returns a structured report with the same six sections: scope, summary, potential issues, improvement ideas, sources, and limitations. Consequence and confidence are assessed separately, with linked evidence and a next check for each finding. It leaves protocol files unchanged and offers to save the completed Markdown report to a folder or file path you choose. You can also specify the destination in your initial request. Delegation is optional.
+
 1. Create a new branch from `main`, or from another branch you want to build on.
 2. Do not work directly on `main`.
 3. Changes should go into `main` through a pull request.
@@ -462,7 +466,7 @@ Before merging template changes:
 1. For Markdown-only documentation changes, at least inspect the rendered Markdown or diff carefully.
 2. For PDF rendering changes, generate or inspect the PDF produced by the `README-to-pdf` workflow.
 3. For workflow changes, check triggers, permissions, branch behavior, generated commits, and whether users need to run `git pull` afterwards.
-4. For migration behavior changes, keep `docs/PROMPT.md`, `.agents/skills/protocol-migration/SKILL.md`, and `.claude/skills/protocol-migration/SKILL.md` consistent. For review behavior changes, keep `.agents/skills/protocol-review/SKILL.md` and `.claude/skills/protocol-review/SKILL.md` consistent. Keep `.github/copilot-instructions.md` focused on shared rules and correct skill paths.
+4. For skill behavior changes, keep the corresponding `.agents/skills/` and `.claude/skills/` copies consistent. For migration changes, also keep `docs/PROMPT.md` consistent. Keep `.github/copilot-instructions.md` focused on shared rules and correct skill paths.
 5. For validator or fixer changes, add or update exact regression tests for the intended behavior and important false positives.
 6. Update this guide if applicable.
 
