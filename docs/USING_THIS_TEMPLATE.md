@@ -417,6 +417,8 @@ The template citation metadata is stored in `docs/template-metadata.yml`.
 
 > **Template maintainers only:** This section is for people maintaining `ulelab/protocol-template` itself. It is not part of the normal protocol-author workflow; most users can stop at [Citation information](#citation-information).
 
+The template assumes a default branch named `main`.
+
 > **Note:** The template `README.md` intentionally contains placeholders, so content validation may fail in this template repository. Protocol repositories created from the template should pass content validation after the placeholders are replaced.
 
 ## When to change this template
