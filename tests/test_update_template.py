@@ -4,6 +4,7 @@ import contextlib
 import io
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -223,6 +224,26 @@ class UpdateTemplateTests(unittest.TestCase):
 
         self.assertEqual(error.exception.code, 2)
         self.assertEqual(self.snapshot(), before)
+
+    def test_workflow_can_run_copied_updater_outside_target_checkout(self):
+        runner_script = Path(self.temp_dir.name) / "update_template.py"
+        runner_script.write_bytes(Path(update_template.__file__).read_bytes())
+        command = [
+            sys.executable, "-B", str(runner_script), str(self.target),
+            "--source", str(self.source), "--ref", "2.0.0",
+        ]
+        before = self.snapshot()
+        preview = subprocess.run(command + ["--preview"], capture_output=True, text=True)
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+        applied = subprocess.run(command + ["--apply"], capture_output=True, text=True)
+
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assertIn("'new'", (self.target / "scripts/helper.py").read_text())
+        for name, content in self.protected_files.items():
+            self.assertEqual((self.target / name).read_text(), content)
+        self.assertEqual(self.git(self.target, "rev-parse", "HEAD"), self.initial_head)
 
 
 if __name__ == "__main__":

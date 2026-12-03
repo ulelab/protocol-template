@@ -347,8 +347,28 @@ commit, supply the known starting tag or commit with `--from-ref`.
 
 After applying, inspect `git diff`, run the unit tests and both README validators,
 and review any findings from newer validation rules. Commit, push, and open a pull
-request using your usual protocol-update workflow. The updater prepares local
-changes; a future GitHub Actions workflow can call the same script with `--apply`.
+request using your usual protocol-update workflow.
+
+### Update using GitHub Actions
+
+The `update-template` workflow calls the same script. Once the workflow and updater
+are on the repository's default branch, open **Actions → update-template → Run workflow**.
+Choose the target `base_branch` and leave the mode as **preview** to see proposed
+changes in the run summary. Preview needs no additional secret and changes no files.
+
+To prepare an update PR, run it again in **apply** mode with the template tag or
+commit printed by the preview in `template_ref`. Leave `from_ref` blank unless the
+installed template baseline needs to be supplied explicitly. Apply requires a
+repository or organisation Actions secret named `TEMPLATE_UPDATE_TOKEN`, scoped to
+the target repositories with **Contents**, **Pull requests**, and **Workflows** write
+permissions. An organisation owner can share that secret with the relevant
+repositories; users do not each need a token.
+
+When changes are available, apply mode runs the unit tests and both README validators before opening the PR.
+If README validation fails, it creates a draft PR with the results and marks the
+workflow as failed. The protocol README is left for a separate, reviewed correction.
+Unit-test failures stop PR creation. If no changes are needed, the workflow finishes
+without opening a PR. Review and merge the PR using the usual process.
 
 # Use the protocol in the lab
 
