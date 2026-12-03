@@ -24,7 +24,7 @@ Usage:
     python pdf_to_md.py --clear-all-cache          # Clear entire cache
 
 Dependencies:
-    uv pip install pymupdf pymupdf4llm   # Fast mode
+    python -m pip install -r scripts/pdf_to_md/requirements.txt  # Fast mode
     uv pip install docling docling-core  # Docling mode (optional)
 """
 
@@ -34,11 +34,13 @@ import os
 import re
 import json
 import hashlib
+import platform
 import shutil
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from datetime import datetime
+from importlib.metadata import PackageNotFoundError, version
 
 
 # =============================================================================
@@ -63,6 +65,7 @@ class ExtractionResult:
     image_dir: Path | None
     total_pages: int
     from_cache: bool = False
+    metadata: dict | None = None
 
 
 # Suppress PyMuPDF's "Consider using pymupdf_layout" recommendation
@@ -99,6 +102,32 @@ def resolve_input_pdf(input_arg: str) -> Path:
         return pdf_files[0]
 
     raise FileNotFoundError(f"Input path does not exist: {input_path}")
+
+
+def get_extraction_provenance(config: ExtractionConfig) -> dict:
+    """Record the source and installed libraries used for a fresh extraction."""
+    source_hash = hashlib.sha256()
+    with Path(config.pdf_path).open("rb") as source:
+        for chunk in iter(lambda: source.read(65536), b""):
+            source_hash.update(chunk)
+
+    packages = (
+        ("pymupdf", "docling", "docling-core")
+        if config.docling
+        else ("pymupdf", "pymupdf4llm", "tabulate")
+    )
+    dependency_versions = {}
+    for package in packages:
+        try:
+            dependency_versions[package] = version(package)
+        except PackageNotFoundError:
+            dependency_versions[package] = None
+
+    return {
+        "source_sha256": source_hash.hexdigest(),
+        "python_version": platform.python_version(),
+        "dependency_versions": dependency_versions,
+    }
 
 
 # =============================================================================
@@ -220,6 +249,7 @@ class CacheManager:
             image_dir=image_dir,
             total_pages=total_pages,
             from_cache=True,
+            metadata=metadata,
         )
 
     def _normalize_image_paths(self, markdown: str, source_image_dir: Path) -> str:
@@ -265,6 +295,7 @@ class CacheManager:
             "extractor_version": EXTRACTOR_VERSION,
             "mode": mode,
             "images_scale": config.images_scale if config.docling else None,
+            **get_extraction_provenance(config),
         }
 
         temp_md = None
@@ -303,6 +334,8 @@ class CacheManager:
                 if final_images.exists():
                     shutil.rmtree(final_images)
                 os.rename(temp_images, final_images)
+
+            result.metadata = metadata
 
         finally:
             if temp_md and os.path.exists(temp_md):
@@ -592,7 +625,8 @@ def check_dependencies(docling_mode: bool = False):
         except ImportError:
             missing.append("pymupdf4llm")
 
-        install_cmd = "uv pip install pymupdf pymupdf4llm"
+        requirements_path = Path(__file__).with_name("requirements.txt")
+        install_cmd = f'python -m pip install -r "{requirements_path}"'
 
     if missing:
         print(f"ERROR: Missing dependencies: {', '.join(missing)}", file=sys.stderr)
@@ -627,16 +661,30 @@ def convert_pdf(pdf_path, image_dir, show_progress=False, docling=False, images_
         return markdown
 
 
-def add_metadata_header(markdown, pdf_path, total_pages, image_dir=None, cached=False):
+def add_metadata_header(
+    markdown, pdf_path, total_pages, image_dir=None, cached=False, metadata=None
+):
     """Add metadata header to markdown output."""
     filename = os.path.basename(pdf_path)
+    metadata = metadata or {}
 
     header_lines = [
         "---",
         f"source: {filename}",
         f"total_pages: {total_pages}",
-        f"extracted_at: {datetime.now().isoformat()}",
+        f"extracted_at: {metadata.get('cached_at', datetime.now().isoformat())}",
     ]
+
+    # Cached output keeps its original provenance. Legacy entries have unknown
+    # values rather than being attributed to the currently installed libraries.
+    for field, value in (
+        ("source_sha256", metadata.get("source_sha256")),
+        ("extractor_version", metadata.get("extractor_version")),
+        ("extraction_mode", metadata.get("mode")),
+        ("python_version", metadata.get("python_version")),
+        ("dependency_versions", metadata.get("dependency_versions")),
+    ):
+        header_lines.append(f"{field}: {json.dumps(value, sort_keys=True)}")
 
     if cached:
         header_lines.append("from_cache: true")
@@ -756,6 +804,7 @@ Caching:
     result = None
     image_dir = None
     cache_hit = False
+    extraction_metadata = None
 
     if valid:
         if show_progress:
@@ -767,6 +816,7 @@ Caching:
             result = cache_result.markdown
             total_pages = cache_result.total_pages
             cache_hit = True
+            extraction_metadata = cache_result.metadata
 
             # Copy images from cache to output location
             if cache_result.image_dir:
@@ -822,6 +872,7 @@ Caching:
             total_pages=total_pages,
         )
         cache_mgr.save(cache_key, extraction_result, config)
+        extraction_metadata = extraction_result.metadata
         if show_progress:
             print(f"Cached: {cache_mgr._get_dir(cache_key)}", file=sys.stderr)
 
@@ -847,7 +898,8 @@ Caching:
             output += img_mgr_for_output.create_summary(images)
 
     output = add_metadata_header(
-        output, str(input_pdf), total_pages, image_dir, cached=cache_hit
+        output, str(input_pdf), total_pages, image_dir,
+        cached=cache_hit, metadata=extraction_metadata,
     )
 
     # Write output

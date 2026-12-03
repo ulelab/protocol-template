@@ -470,6 +470,24 @@ Before merging template changes:
 5. For validator or fixer changes, add or update exact regression tests for the intended behavior and important false positives.
 6. Update this guide if applicable.
 
+## PDF extraction dependencies
+
+The `pdf-to-markdown` workflow installs the tested fast-mode versions in
+[`scripts/pdf_to_md/requirements.txt`](../scripts/pdf_to_md/requirements.txt).
+Use Python 3.11 and `python -m pip install -r scripts/pdf_to_md/requirements.txt`
+to reproduce that environment locally. Optional Docling mode is not pinned by this file.
+
+New Markdown extractions record the full source PDF SHA-256, extractor version,
+extraction mode, Python version, and backend dependency versions in the
+`legacy/source.md` front matter and local cache metadata. Cache hits retain the
+original extraction metadata. Older cache entries may have `null` provenance
+fields; use `--clear-cache` to regenerate them. Dependency-aware cache
+invalidation is unchanged.
+
+When changing the pins, test representative PDFs with prose, tables, and images,
+and inspect the extracted content before accepting the update. Pinning improves
+repeatability; the original PDF still needs review for source fidelity.
+
 ## Releases
 
 Use template releases for meaningful template changes. Update `docs/template-metadata.yml` when the template version, citation metadata, or release metadata changes.
