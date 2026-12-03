@@ -30,6 +30,7 @@ If you are new to GitHub, start with this short [GitHub Hello World tutorial](ht
   - [3. General guidelines for the protocol file (`README.md`)](#3-general-guidelines-for-the-protocol-file-readmemd)
 - [Validate and fix protocol style](#validate-and-fix-protocol-style)
 - [Make changes to an existing protocol](#make-changes-to-an-existing-protocol)
+- [Update template infrastructure](#update-template-infrastructure)
 - [Use the protocol in the lab](#use-the-protocol-in-the-lab)
 - [Release a protocol](#release-a-protocol)
 - [Tips for making the most of the template](#tips-for-making-the-most-of-the-template)
@@ -307,6 +308,48 @@ If you want to adapt or improve an existing protocol on GitHub:
 
 ---
 
+# Update template infrastructure
+
+Use `scripts/update_template.py` to update the shared infrastructure in a protocol
+repository. It needs Python 3.11 and Git, with no additional Python packages or
+GitHub Actions secrets. Work on an update branch and keep the working tree clean
+before applying changes.
+
+If the protocol repository does not have the updater yet, run it from a local
+checkout of this template. Preview the latest published template release:
+
+```bash
+python /path/to/protocol-template/scripts/update_template.py /path/to/protocol-repo --preview
+```
+
+Apply the previewed update, using the release tag printed by the preview:
+
+```bash
+python /path/to/protocol-template/scripts/update_template.py /path/to/protocol-repo --ref 1.1.0 --apply
+```
+
+Replace `1.1.0` with the release you reviewed. `--ref` also accepts a commit or a
+branch such as `main` when you deliberately want unreleased changes. Once the
+updater is included in your protocol repository, run `python scripts/update_template.py --preview`
+from that repository instead. Preview is also the default when neither mode flag
+is supplied. `--preview` and `--apply` cannot be combined.
+
+The script applies template changes to scripts, tests, workflows, skills, shared
+instructions, selected documentation, and tool attribution notices. It preserves
+`README.md`, `legacy/`, protocol PDFs, `CODEOWNERS`, `LICENSE`, and local-only files.
+Nonconflicting local customisations remain; conflicting changes stop the update
+before any files are written. It records the installed template commit in
+`docs/template-metadata.yml` and preserves migration history in `README.md`.
+
+The starting point comes from `template_commit`, or `template_version` for older
+repositories. If it is missing or the repository was created from an unreleased
+commit, supply the known starting tag or commit with `--from-ref`.
+
+After applying, inspect `git diff`, run the unit tests and both README validators,
+and review any findings from newer validation rules. Commit, push, and open a pull
+request using your usual protocol-update workflow. The updater prepares local
+changes; a future GitHub Actions workflow can call the same script with `--apply`.
+
 # Use the protocol in the lab
 
 ### Always use the PDF that matches the protocol version you want
@@ -435,7 +478,7 @@ The template assumes a default branch named `main`.
 
 Change this repository only when the change should apply to future protocol repositories or to the shared template machinery.
 
-> **Important:** Existing protocol repositories do not automatically inherit changes made here after they were created from the template. If a template change is important for existing protocol repositories, communicate it separately or apply it to those repositories directly.
+> **Important:** Existing protocol repositories do not automatically inherit changes made here after they were created from the template. Use the [template updater](#update-template-infrastructure) for shared infrastructure changes, and communicate any required protocol-content changes separately.
 
 Good reasons to change the template include:
 
