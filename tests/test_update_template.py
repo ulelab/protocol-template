@@ -79,6 +79,7 @@ class UpdateTemplateTests(unittest.TestCase):
             "protocol.pdf": "generated protocol PDF\n",
             "CODEOWNERS": "* @protocol-maintainer\n",
             "LICENSE": "local licence\n",
+            "CHANGELOG.md": "protocol release history\n",
             "docs/local-notes.md": "local documentation\n",
             "scripts/local_tool.py": "local-only helper\n",
         }
@@ -92,6 +93,7 @@ class UpdateTemplateTests(unittest.TestCase):
         (self.source / "scripts/new.py").chmod(0o755)
         self.write(self.source, ".github/workflows/example.yml", "name: new workflow\n")
         self.write(self.source, "docs/USING_THIS_TEMPLATE.md", "new guide\n")
+        self.write(self.source, "docs/CHANGELOG.md", "template release notes\n")
         self.write(self.source, "docs/template-metadata.yml", "template_version: 2.0.0\ntemplate_license: MIT\n")
         self.write(self.source, "README.md", "new template placeholder\n")
         for name in self.protected_files:
@@ -118,6 +120,7 @@ class UpdateTemplateTests(unittest.TestCase):
         self.assertFalse((self.target / "scripts/obsolete.py").exists())
         self.assertTrue((self.target / "scripts/new.py").stat().st_mode & 0o111)
         self.assertEqual((self.target / ".github/workflows/example.yml").read_text(), "name: new workflow\n")
+        self.assertEqual((self.target / "docs/CHANGELOG.md").read_text(), "template release notes\n")
         for name, content in self.protected_files.items():
             with self.subTest(path=name):
                 self.assertEqual((self.target / name).read_text(), content)

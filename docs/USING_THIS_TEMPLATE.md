@@ -71,6 +71,7 @@ The structure of the template is:
 ├── docs
 │   ├── PROMPT.md               # Standalone migration prompt
 │   ├── USING_THIS_TEMPLATE.md  # Usage guide for this protocol template
+│   ├── CHANGELOG.md            # Template release notes
 │   └── template-metadata.yml   # Template metadata
 ├── legacy
 │   └── source-metadata.yml     # [EDIT THIS] Source metadata
@@ -325,10 +326,10 @@ python /path/to/protocol-template/scripts/update_template.py /path/to/protocol-r
 Apply the previewed update, using the release tag printed by the preview:
 
 ```bash
-python /path/to/protocol-template/scripts/update_template.py /path/to/protocol-repo --ref 1.1.0 --apply
+python /path/to/protocol-template/scripts/update_template.py /path/to/protocol-repo --ref 1.2.0 --apply
 ```
 
-Replace `1.1.0` with the release you reviewed. `--ref` also accepts a commit or a
+Replace `1.2.0` with the release you reviewed. `--ref` also accepts a commit or a
 branch such as `main` when you deliberately want unreleased changes. Once the
 updater is included in your protocol repository, run `python scripts/update_template.py --preview`
 from that repository instead. Preview is also the default when neither mode flag
@@ -564,4 +565,16 @@ repeatability; the original PDF still needs review for source fidelity.
 
 ## Releases
 
-Use template releases for meaningful template changes. Update `docs/template-metadata.yml` when the template version, citation metadata, or release metadata changes.
+Use template releases for meaningful template changes. Template release notes are
+in [CHANGELOG.md](CHANGELOG.md); protocol release history belongs in each protocol
+repository.
+
+1. Update `template_version` and `template_release_date` in
+   `docs/template-metadata.yml`, and add the corresponding changelog entry covering
+   changes since the previous release. Use the publication date for the release
+   date, updating it if publication is delayed.
+2. Run the unit tests and applicable checks in the change checklist above.
+3. Merge the release changes into `main`, then create a tag matching
+   `template_version` (for example, `1.2.0`) at the merged commit.
+4. Publish the GitHub release from that tag, using the changelog entry as its
+   release notes. The updater uses the latest published release by default.

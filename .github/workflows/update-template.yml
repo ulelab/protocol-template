@@ -141,3 +141,4 @@ jobs:
               cat "$RUNNER_TEMP/template-update.txt"
               printf '\n```\n'
             } >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -27,6 +27,7 @@ MANAGED_PATHS = (
     ".claude/skills/",
     "docs/PROMPT.md",
     "docs/USING_THIS_TEMPLATE.md",
+    "docs/CHANGELOG.md",
     "NOTICE",
     "THIRD_PARTY_NOTICES.md",
 )
