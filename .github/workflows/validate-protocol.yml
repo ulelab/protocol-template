@@ -9,11 +9,14 @@ on:
       - scripts/fix_protocol_style.py
       - scripts/validate_protocol_content.py
       - scripts/validate_protocol_style.py
+      - scripts/update_template.py
       - tests/test_fix_protocol_style.py
       - tests/test_validate_protocol_content.py
       - tests/test_validate_protocol_style.py
+      - tests/test_update_template.py
       - .github/workflows/validate-protocol.yml
       - .github/workflows/fix-protocol-style.yml
+      - .github/workflows/update-template.yml
   push:
     branches:
       - main
@@ -22,11 +25,14 @@ on:
       - scripts/fix_protocol_style.py
       - scripts/validate_protocol_content.py
       - scripts/validate_protocol_style.py
+      - scripts/update_template.py
       - tests/test_fix_protocol_style.py
       - tests/test_validate_protocol_content.py
       - tests/test_validate_protocol_style.py
+      - tests/test_update_template.py
       - .github/workflows/validate-protocol.yml
       - .github/workflows/fix-protocol-style.yml
+      - .github/workflows/update-template.yml
   workflow_dispatch:
 
 jobs:

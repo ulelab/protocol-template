@@ -16,6 +16,10 @@ MICRO_UNIT_RE = re.compile(
 UNIT_RE = re.compile(
     rf"\b(?P<value>{NUMBER_RE})(?P<space>\s*)(?P<unit>µL|mL|ml|ML|L|l|µg|mg|g|kg|ng|mM|µM|nM|M)\b"
 )
+# Keep length units separate from case-folded concentration mappings.
+LENGTH_UNIT_RE = re.compile(
+    rf"\b(?P<value>{NUMBER_RE})(?P<space>[^\S\r\n]*)(?P<unit>µm|μm|mm|nm|m)\b"
+)
 TIME_RE = re.compile(
     rf"\b(?P<value>{NUMBER_RE})(?P<space>\s*)(?P<unit>(?i:seconds?|minutes?|hours?|secs?|mins?|hrs?)|s|h)\b",
 )
@@ -289,6 +293,12 @@ def validate_readme_style(readme: str) -> List[str]:
 
         for match in UNIT_RE.finditer(line):
             preferred_unit = PREFERRED_UNITS[match.group("unit").lower()]
+            preferred = f"{match.group('value')} {preferred_unit}"
+            if match.group(0) != preferred:
+                failures.append(format_unit_failure(line_number, match.group(0), preferred))
+
+        for match in LENGTH_UNIT_RE.finditer(line):
+            preferred_unit = match.group("unit").replace("μ", "µ")
             preferred = f"{match.group('value')} {preferred_unit}"
             if match.group(0) != preferred:
                 failures.append(format_unit_failure(line_number, match.group(0), preferred))

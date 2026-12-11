@@ -69,6 +69,46 @@ class ValidateReadmeContentTests(unittest.TestCase):
             failures,
         )
 
+    def test_descriptive_step_headings_are_accepted(self) -> None:
+        headings = [
+            "## 5.1 Step materials",
+            "## 5.2 Step preparation",
+            "## 5.3 Sub-step materials",
+            "## 5.4 Step 1: Prepare reagents",
+            "## 5.5 Sub-step 2 — Wash samples",
+        ]
+
+        for heading in headings:
+            with self.subTest(heading=heading):
+                self.assertEqual(validate_readme(VALID_README + "\n" + heading), [])
+
+    def test_generic_step_and_sub_step_headings_are_still_reported(self) -> None:
+        headings = [
+            "# 4. Step",
+            "# 4. Step 4",
+            "# 4. Step 4 #",
+            "## 4.1 Sub-step",
+            "## 4.1 Sub-step 1",
+            "## 4.1 Sub-step of Step 4",
+            "## 4.1 Sub-step of Step 4 TODO if Step 4 is complex",
+        ]
+
+        for heading in headings:
+            with self.subTest(heading=heading):
+                failures = validate_readme(VALID_README + "\n" + heading)
+                self.assertTrue(
+                    any(
+                        failure.startswith(f"Found placeholder step heading: {heading} (")
+                        for failure in failures
+                    ),
+                    failures,
+                )
+
+    def test_placeholder_heading_matching_does_not_cross_line_breaks(self) -> None:
+        readme = VALID_README + "\n# 4.\nStep 1\n"
+
+        self.assertEqual(validate_readme(readme), [])
+
     def test_missing_status_line_is_reported(self) -> None:
         readme = VALID_README.replace(
             "### Status: 🟢 `[OK]` | validated and ready to use\n",

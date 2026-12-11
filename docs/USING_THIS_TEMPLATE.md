@@ -30,6 +30,7 @@ If you are new to GitHub, start with this short [GitHub Hello World tutorial](ht
   - [3. General guidelines for the protocol file (`README.md`)](#3-general-guidelines-for-the-protocol-file-readmemd)
 - [Validate and fix protocol style](#validate-and-fix-protocol-style)
 - [Make changes to an existing protocol](#make-changes-to-an-existing-protocol)
+- [Update template infrastructure](#update-template-infrastructure)
 - [Use the protocol in the lab](#use-the-protocol-in-the-lab)
 - [Release a protocol](#release-a-protocol)
 - [Tips for making the most of the template](#tips-for-making-the-most-of-the-template)
@@ -55,15 +56,22 @@ The structure of the template is:
 ```md
 .
 ├── .agents
-│   └── skills/protocol-migration/ # Codex migration skill
+│   └── skills/
+│       ├── protocol-migration/ # Codex migration skill
+│       ├── protocol-review/    # Codex review skill
+│       └── protocol-compare/   # Codex literature comparison skill
 ├── .claude
-│   └── skills/protocol-migration/ # Claude Code migration skill
+│   └── skills/
+│       ├── protocol-migration/ # Claude Code migration skill
+│       ├── protocol-review/    # Claude Code review skill
+│       └── protocol-compare/   # Claude Code literature comparison skill
 ├── .github
 │   ├── workflows/              # Automation for validations and PDF generation
-│   └── copilot-instructions.md # AI-assisted migration instructions
+│   └── copilot-instructions.md # Shared AI rules and skill routing
 ├── docs
-│   ├── PROMPT.md               # AI migration prompt
+│   ├── PROMPT.md               # Standalone migration prompt
 │   ├── USING_THIS_TEMPLATE.md  # Usage guide for this protocol template
+│   ├── CHANGELOG.md            # Template release notes
 │   └── template-metadata.yml   # Template metadata
 ├── legacy
 │   └── source-metadata.yml     # [EDIT THIS] Source metadata
@@ -137,7 +145,7 @@ This route can save time. It helps keep the template structure consistent, norma
 6. Clone the repo locally, and switch to `import-protocol` branch. If you already have a local clone, run `git pull` to get the latest changes locally.
 > **Note**: Alternatively, you can complete steps 6-16 in GitHub Codespaces. On GitHub.com select the branch you want to work on, click **Code**, go to **Codespaces** tab and click **Create codespace on import-protocol**. This will open VS Code in a new browser tab, with all files loaded automatically. Note that this uses GitHub-hosted compute, and free usage is limited.
 7. Open the repo folder in a code editor and use GitHub Copilot or another AI coding assistant. We recommend [VS Code](https://code.visualstudio.com/).
-8. Use the `protocol-migration` skill (or if you prefer, paste the prompt in `docs/PROMPT.md`) to ask GitHub Copilot or another AI coding assistant to rewrite `README.md`. The model will also follow the repository instructions in [`../.github/copilot-instructions.md`](../.github/copilot-instructions.md). This will edit the `README.md` file in-place, using `legacy/source.md` as the primary source, `legacy/source.txt` as a fallback when needed, extracted images in `legacy/images/` as protocol content to review, and the legacy PDF as the final tie-breaker for tables, figures, and unclear layout-dependent content.
+8. Use the `protocol-migration` skill (or paste the full standalone prompt in `docs/PROMPT.md` if you prefer or your assistant does not support skills) to ask GitHub Copilot or another AI coding assistant to rewrite `README.md`. Shared repository rules and skill routing are in [`../.github/copilot-instructions.md`](../.github/copilot-instructions.md); the detailed migration workflow is in the skill and standalone prompt. This will edit the `README.md` file in-place, using `legacy/source.md` as the primary source, `legacy/source.txt` as a fallback when needed, extracted images in `legacy/images/` as protocol content to review, and the legacy PDF as the final tie-breaker for tables, figures, and unclear layout-dependent content.
 > **Note**: Use the best model you have access to. We tested capability with the Copilot Free Usage plan, and it works reasonably well, but advanced models will likely work even better, especially with more difficult documents.
 
 > **Note**: The initial migration request asks the model to perform the mandatory image/table pass and convert legible image-based tables to Markdown during the first draft. If some images are left unconverted, resolve them manually or ask the AI coding assistant to attempt the conversion.
@@ -156,6 +164,8 @@ This route can save time. It helps keep the template structure consistent, norma
 14. Check that no `TODO` text remains.
 15. Follow the guidelines in [3. General guidelines for the protocol file (`README.md`)](#3-general-guidelines-for-the-protocol-file-readmemd)
 > **Note**: Steps 10-15 can be either performed manually or by further prompting the AI coding assistant in your code editor or VS Code.
+
+> **Optional AI review:** Use the `protocol-review` skill for an additional review after migration or later edits. It compares the existing `README.md` directly against the original PDF, uses extracted Markdown and TXT only as optional navigation aids, and reports findings without editing files. It reports which PDF pages were inspected and clearly labels partial reviews when the PDF cannot be inspected. Invoke `$protocol-review` in Codex, `/protocol-review` in Claude Code, or ask Copilot to use the skill.
 
 16. Commit your changes, then push.
 > **Important**: Before making any further local changes after pushing, run `git pull`. GitHub Actions will have added a new commit on your branch with a PDF version of `README.md`.
@@ -278,6 +288,8 @@ The `fix-protocol-style` workflow applies deterministic formatting fixes, then o
 
 If you want to adapt or improve an existing protocol on GitHub:
 
+> **Optional literature comparison:** Use the `protocol-compare` skill to flag potential mistakes or suboptimal conditions and suggest ideas by comparing your protocol with published methods papers and protocols.io entries. Give the focus and relevant constraints. Invoke `$protocol-compare` in Codex, `/protocol-compare` in Claude Code, or ask Copilot to use the skill. It returns a structured report with the same six sections: scope, summary, potential issues, improvement ideas, sources, and limitations. Consequence and confidence are assessed separately, with linked evidence and a next check for each finding. It leaves protocol files unchanged and offers to save the completed Markdown report to a folder or file path you choose. You can also specify the destination in your initial request. Delegation is optional.
+
 1. Create a new branch from `main`, or from another branch you want to build on.
 2. Do not work directly on `main`.
 3. Changes should go into `main` through a pull request.
@@ -296,6 +308,79 @@ If you want to adapt or improve an existing protocol on GitHub:
 16. Do not merge into `main` without review, unless you are the only person using that protocol.
 
 ---
+
+# Update template infrastructure
+
+Use `scripts/update_template.py` to update the shared infrastructure in a protocol
+repository. It needs Python 3.11 and Git, with no additional Python packages or
+GitHub Actions secrets. Work on an update branch and keep the working tree clean
+before applying changes.
+
+If the protocol repository does not have the updater yet, run it from a local
+checkout of this template. Preview the latest published template release:
+
+```bash
+python /path/to/protocol-template/scripts/update_template.py /path/to/protocol-repo --preview
+```
+
+Apply the previewed update, using the release tag printed by the preview:
+
+```bash
+python /path/to/protocol-template/scripts/update_template.py /path/to/protocol-repo --ref 1.2.0 --apply
+```
+
+Replace `1.2.0` with the release you reviewed. `--ref` also accepts a commit or a
+branch such as `main` when you deliberately want unreleased changes. Once the
+updater is included in your protocol repository, run `python scripts/update_template.py --preview`
+from that repository instead. Preview is also the default when neither mode flag
+is supplied. `--preview` and `--apply` cannot be combined.
+
+The script applies template changes to scripts, tests, workflows, skills, shared
+instructions, selected documentation, and tool attribution notices. It preserves
+`README.md`, `legacy/`, protocol PDFs, `CODEOWNERS`, `LICENSE`, and local-only files.
+Nonconflicting local customisations remain; conflicting changes stop the update
+before any files are written. It records the installed template commit in
+`docs/template-metadata.yml` and preserves migration history in `README.md`.
+
+The starting point comes from `template_commit`, or `template_version` for older
+repositories. If it is missing or the repository was created from an unreleased
+commit, supply the known starting tag or commit with `--from-ref`.
+
+After applying, inspect `git diff`, run the unit tests and both README validators,
+and review any findings from newer validation rules. Commit, push, and open a pull
+request using your usual protocol-update workflow.
+
+### Update using GitHub Actions
+
+The `update-template` workflow calls the same script. Once the workflow and updater
+are on the repository's default branch, open **Actions → update-template → Run workflow**.
+Choose the target `base_branch` and leave the mode as **preview** to see proposed
+changes in the run summary. Preview needs no additional secret and changes no files.
+
+To prepare an update PR, run it again in **apply** mode with the template tag or
+commit printed by the preview in `template_ref`. Leave `from_ref` blank unless the
+installed template baseline needs to be supplied explicitly. Apply requires a
+repository or organisation Actions secret named `TEMPLATE_UPDATE_TOKEN`.
+
+Create a [fine-grained personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+with **Repository access → Only select repositories**, selecting only the protocol
+repositories that need template updates. Grant **Contents**, **Pull requests**, and
+**Workflows** write permissions; workflow changes require the last permission.
+Do not use an organisation-wide token or a classic personal access token.
+
+Store it as a repository Actions secret, or have an organisation owner share it
+using an [organisation Actions secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets#creating-secrets-for-an-organization)
+with **Repository access → Selected repositories**, selecting only those protocol
+repositories. Users do not each need a token. Restrict both the token's repository
+access and the secret's visibility: limiting secret visibility does not narrow the
+token's permissions. Configure these restrictions in GitHub; the workflow's
+`permissions` block controls `GITHUB_TOKEN`, not `TEMPLATE_UPDATE_TOKEN`.
+
+When changes are available, apply mode runs the unit tests and both README validators before opening the PR.
+If README validation fails, it creates a draft PR with the results and marks the
+workflow as failed. The protocol README is left for a separate, reviewed correction.
+Unit-test failures stop PR creation. If no changes are needed, the workflow finishes
+without opening a PR. Review and merge the PR using the usual process.
 
 # Use the protocol in the lab
 
@@ -417,13 +502,15 @@ The template citation metadata is stored in `docs/template-metadata.yml`.
 
 > **Template maintainers only:** This section is for people maintaining `ulelab/protocol-template` itself. It is not part of the normal protocol-author workflow; most users can stop at [Citation information](#citation-information).
 
+The template assumes a default branch named `main`.
+
 > **Note:** The template `README.md` intentionally contains placeholders, so content validation may fail in this template repository. Protocol repositories created from the template should pass content validation after the placeholders are replaced.
 
 ## When to change this template
 
 Change this repository only when the change should apply to future protocol repositories or to the shared template machinery.
 
-> **Important:** Existing protocol repositories do not automatically inherit changes made here after they were created from the template. If a template change is important for existing protocol repositories, communicate it separately or apply it to those repositories directly.
+> **Important:** Existing protocol repositories do not automatically inherit changes made here after they were created from the template. Use the [template updater](#update-template-infrastructure) for shared infrastructure changes, and communicate any required protocol-content changes separately.
 
 Good reasons to change the template include:
 
@@ -454,10 +541,40 @@ Before merging template changes:
 1. For Markdown-only documentation changes, at least inspect the rendered Markdown or diff carefully.
 2. For PDF rendering changes, generate or inspect the PDF produced by the `README-to-pdf` workflow.
 3. For workflow changes, check triggers, permissions, branch behavior, generated commits, and whether users need to run `git pull` afterwards.
-4. For migration behavior changes, keep `docs/PROMPT.md`, `.github/copilot-instructions.md`, `.agents/skills/protocol-migration/SKILL.md`, and `.claude/skills/protocol-migration/SKILL.md` consistent.
+4. For skill behavior changes, keep the corresponding `.agents/skills/` and `.claude/skills/` copies consistent. For migration changes, also keep `docs/PROMPT.md` consistent. Keep `.github/copilot-instructions.md` focused on shared rules and correct skill paths.
 5. For validator or fixer changes, add or update exact regression tests for the intended behavior and important false positives.
 6. Update this guide if applicable.
 
+## PDF extraction dependencies
+
+The `pdf-to-markdown` workflow installs the tested fast-mode versions in
+[`scripts/pdf_to_md/requirements.txt`](../scripts/pdf_to_md/requirements.txt).
+Use Python 3.11 and `python -m pip install -r scripts/pdf_to_md/requirements.txt`
+to reproduce that environment locally. Optional Docling mode is not pinned by this file.
+
+New Markdown extractions record the full source PDF SHA-256, extractor version,
+extraction mode, Python version, and backend dependency versions in the
+`legacy/source.md` front matter and local cache metadata. Cache hits retain the
+original extraction metadata. Older cache entries may have `null` provenance
+fields; use `--clear-cache` to regenerate them. Dependency-aware cache
+invalidation is unchanged.
+
+When changing the pins, test representative PDFs with prose, tables, and images,
+and inspect the extracted content before accepting the update. Pinning improves
+repeatability; the original PDF still needs review for source fidelity.
+
 ## Releases
 
-Use template releases for meaningful template changes. Update `docs/template-metadata.yml` when the template version, citation metadata, or release metadata changes.
+Use template releases for meaningful template changes. Template release notes are
+in [CHANGELOG.md](CHANGELOG.md); protocol release history belongs in each protocol
+repository.
+
+1. Update `template_version` and `template_release_date` in
+   `docs/template-metadata.yml`, and add the corresponding changelog entry covering
+   changes since the previous release. Use the publication date for the release
+   date, updating it if publication is delayed.
+2. Run the unit tests and applicable checks in the change checklist above.
+3. Merge the release changes into `main`, then create a tag matching
+   `template_version` (for example, `1.2.0`) at the merged commit.
+4. Publish the GitHub release from that tag, using the changelog entry as its
+   release notes. The updater uses the latest published release by default.

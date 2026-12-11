@@ -1,0 +1,144 @@
+name: update-template
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview changes or apply them in a pull request
+        type: choice
+        options:
+          - preview
+          - apply
+        default: preview
+        required: true
+      base_branch:
+        description: Branch to update and open a PR against
+        default: main
+        required: true
+      template_ref:
+        description: Template tag or commit; leave blank for the latest published release
+        required: false
+      from_ref:
+        description: Optional starting template tag or commit when metadata is missing or outdated
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-template-${{ github.event.inputs.base_branch || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check update credential
+        if: inputs.mode == 'apply'
+        env:
+          UPDATE_TOKEN: ${{ secrets.TEMPLATE_UPDATE_TOKEN }}
+        run: |
+          if [ -z "$UPDATE_TOKEN" ]; then
+            echo "::error::Configure TEMPLATE_UPDATE_TOKEN as a fine-grained token limited to selected protocol repositories, with Contents, Pull requests, and Workflows write access. Restrict any organisation secret to those repositories too. See docs/USING_THIS_TEMPLATE.md. Preview needs no additional secret."
+            exit 1
+          fi
+
+      - name: Check out workflow revision
+        uses: actions/checkout@v4
+
+      - name: Preserve the updater before checking out the target branch
+        run: cp scripts/update_template.py "$RUNNER_TEMP/update_template.py"
+
+      - name: Check out target branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.base_branch }}
+          token: ${{ inputs.mode == 'apply' && secrets.TEMPLATE_UPDATE_TOKEN || github.token }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run template updater
+        id: update
+        env:
+          UPDATE_MODE: ${{ inputs.mode }}
+          TEMPLATE_REF: ${{ inputs.template_ref }}
+          FROM_REF: ${{ inputs.from_ref }}
+        run: |
+          set -euo pipefail
+          args=(.)
+          if [ -n "$TEMPLATE_REF" ]; then
+            args+=(--ref "$TEMPLATE_REF")
+          fi
+          if [ -n "$FROM_REF" ]; then
+            args+=(--from-ref "$FROM_REF")
+          fi
+          args+=("--$UPDATE_MODE")
+          python -B "$RUNNER_TEMP/update_template.py" "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/template-update.txt"
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run unit tests
+        if: inputs.mode == 'apply' && steps.update.outputs.changed == 'true'
+        run: python -B -m unittest discover -s tests -p 'test_*.py'
+
+      - name: Validate protocol content
+        id: content_validation
+        if: inputs.mode == 'apply' && steps.update.outputs.changed == 'true'
+        continue-on-error: true
+        run: python -B scripts/validate_protocol_content.py README.md
+
+      - name: Validate protocol style
+        id: style_validation
+        if: inputs.mode == 'apply' && steps.update.outputs.changed == 'true'
+        continue-on-error: true
+        run: python -B scripts/validate_protocol_style.py README.md
+
+      - name: Create pull request with template updates
+        if: inputs.mode == 'apply' && steps.update.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.TEMPLATE_UPDATE_TOKEN }}
+          base: ${{ inputs.base_branch }}
+          branch: automation/update-template/${{ inputs.base_branch }}
+          delete-branch: true
+          draft: ${{ steps.content_validation.outcome != 'success' || steps.style_validation.outcome != 'success' }}
+          commit-message: Update protocol template infrastructure
+          title: Update protocol template infrastructure
+          body: |
+            This PR applies shared template updates using `scripts/update_template.py`.
+
+            Requested template ref: `${{ inputs.template_ref || 'latest published release' }}`.
+            The installed version and exact template commit are recorded in `docs/template-metadata.yml`.
+            Protocol content and source files are preserved.
+
+            Validation:
+            - Unit tests: passed.
+            - Protocol content: ${{ steps.content_validation.outcome }}.
+            - Protocol style: ${{ steps.style_validation.outcome }}.
+
+            If protocol validation needs attention, this PR is opened as a draft. Review the workflow logs and resolve the findings before merging.
+
+      - name: Fail if protocol validation failed
+        if: ${{ inputs.mode == 'apply' && steps.update.outputs.changed == 'true' && (steps.content_validation.outcome != 'success' || steps.style_validation.outcome != 'success') }}
+        run: |
+          echo "Protocol validation failed; review the draft update PR and workflow logs."
+          exit 1
+
+      - name: Show update summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/template-update.txt" ]; then
+            {
+              printf '### Template update\n\n```text\n'
+              cat "$RUNNER_TEMP/template-update.txt"
+              printf '\n```\n'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

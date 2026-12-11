@@ -21,6 +21,10 @@ MICRO_UNIT_RE = re.compile(
 UNIT_RE = re.compile(
     rf"\b(?P<value>{NUMBER_RE})(?P<space>\s*)(?P<unit>µL|mL|ml|ML|L|l|µg|mg|g|kg|ng|mM|µM|nM|M)\b"
 )
+# Keep length units separate from case-folded concentration mappings.
+LENGTH_UNIT_RE = re.compile(
+    rf"\b(?P<value>{NUMBER_RE})(?P<space>[^\S\r\n]*)(?P<unit>µm|μm|mm|nm|m)\b"
+)
 TIME_RE = re.compile(
     rf"\b(?P<value>{NUMBER_RE})(?P<space>\s*)(?P<unit>(?i:seconds?|minutes?|hours?|secs?|mins?|hrs?)|s|h)\b",
 )
@@ -206,6 +210,14 @@ def fix_readme_style(readme: str) -> str:
         lambda match: "{value} {unit}".format(
             value=match.group("value"),
             unit=PREFERRED_UNITS[match.group("unit").lower()],
+        ),
+    )
+    fixed = apply_regex_substitution(
+        fixed,
+        LENGTH_UNIT_RE,
+        lambda match: "{value} {unit}".format(
+            value=match.group("value"),
+            unit=match.group("unit").replace("μ", "µ"),
         ),
     )
     fixed = apply_regex_substitution(

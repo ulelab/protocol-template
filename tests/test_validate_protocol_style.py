@@ -43,6 +43,37 @@ class ValidateReadmeStyleTests(unittest.TestCase):
     def test_valid_readme_passes(self) -> None:
         self.assertEqual(validate_readme_style(VALID_README), [])
 
+    def test_formatted_length_and_concentration_units_are_accepted(self) -> None:
+        readme = VALID_README + """
+Use 2 m tubing and 1 M reagent.
+Use 5 mm tubing and 1 mM reagent.
+Measure at 260 nm with 100 nM primer.
+Use a 0.22 µm filter and 10 µM primer.
+"""
+
+        self.assertEqual(validate_readme_style(readme), [])
+
+    def test_length_spacing_suggestions_preserve_unit_identity(self) -> None:
+        cases = [
+            ("100nm", "100 nm"),
+            ("5mm", "5 mm"),
+            ("2m", "2 m"),
+            ("0.22µm", "0.22 µm"),
+            ("5  mm", "5 mm"),
+        ]
+
+        for found, preferred in cases:
+            with self.subTest(found=found):
+                self.assertEqual(
+                    validate_readme_style("# Measurements\n" + found),
+                    [f"Line 2: unit should use `{preferred}` style, found `{found}`."],
+                )
+
+    def test_length_matching_avoids_partial_tokens_and_line_breaks(self) -> None:
+        readme = "Use 100nmol, 5mmol, and 3mRNA. Keep sample100nm unchanged.\n1\nm\n"
+
+        self.assertEqual(validate_readme_style(readme), [])
+
     def test_volume_and_time_formatting_are_reported(self) -> None:
         readme = VALID_README.replace(
             "Add 10 µL lysis buffer and incubate for 5 minutes at 20 °C.",
@@ -113,6 +144,7 @@ class ValidateReadmeStyleTests(unittest.TestCase):
             ("10 μL lysis buffer", "10 µL", "10 μL"),
             ("1 μM primer", "1 µM", "1 μM"),
             ("2 μg enzyme", "2 µg", "2 μg"),
+            ("0.22 μm filter", "0.22 µm", "0.22 μm"),
         ]
 
         for readme, preferred, found in cases:

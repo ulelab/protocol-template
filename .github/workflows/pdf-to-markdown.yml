@@ -64,8 +64,7 @@ jobs:
       - name: Install fast-mode dependencies
         if: steps.pdf_gate.outputs.should_convert == 'true'
         run: |
-          python -m pip install --upgrade pip
-          pip install pymupdf pymupdf4llm
+          python -m pip install -r scripts/pdf_to_md/requirements.txt
 
       - name: Convert PDF to legacy/source.md
         if: steps.pdf_gate.outputs.should_convert == 'true'
