@@ -40,7 +40,7 @@ jobs:
           UPDATE_TOKEN: ${{ secrets.TEMPLATE_UPDATE_TOKEN }}
         run: |
           if [ -z "$UPDATE_TOKEN" ]; then
-            echo "::error::Configure TEMPLATE_UPDATE_TOKEN with Contents, Pull requests, and Workflows write access before using apply mode. Preview needs no additional secret."
+            echo "::error::Configure TEMPLATE_UPDATE_TOKEN as a fine-grained token limited to selected protocol repositories, with Contents, Pull requests, and Workflows write access. Restrict any organisation secret to those repositories too. See docs/USING_THIS_TEMPLATE.md. Preview needs no additional secret."
             exit 1
           fi
 
