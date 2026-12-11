@@ -359,10 +359,21 @@ changes in the run summary. Preview needs no additional secret and changes no fi
 To prepare an update PR, run it again in **apply** mode with the template tag or
 commit printed by the preview in `template_ref`. Leave `from_ref` blank unless the
 installed template baseline needs to be supplied explicitly. Apply requires a
-repository or organisation Actions secret named `TEMPLATE_UPDATE_TOKEN`, scoped to
-the target repositories with **Contents**, **Pull requests**, and **Workflows** write
-permissions. An organisation owner can share that secret with the relevant
-repositories; users do not each need a token.
+repository or organisation Actions secret named `TEMPLATE_UPDATE_TOKEN`.
+
+Create a [fine-grained personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+with **Repository access → Only select repositories**, selecting only the protocol
+repositories that need template updates. Grant **Contents**, **Pull requests**, and
+**Workflows** write permissions; workflow changes require the last permission.
+Do not use an organisation-wide token or a classic personal access token.
+
+Store it as a repository Actions secret, or have an organisation owner share it
+using an [organisation Actions secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets#creating-secrets-for-an-organization)
+with **Repository access → Selected repositories**, selecting only those protocol
+repositories. Users do not each need a token. Restrict both the token's repository
+access and the secret's visibility: limiting secret visibility does not narrow the
+token's permissions. Configure these restrictions in GitHub; the workflow's
+`permissions` block controls `GITHUB_TOKEN`, not `TEMPLATE_UPDATE_TOKEN`.
 
 When changes are available, apply mode runs the unit tests and both README validators before opening the PR.
 If README validation fails, it creates a draft PR with the results and marks the
